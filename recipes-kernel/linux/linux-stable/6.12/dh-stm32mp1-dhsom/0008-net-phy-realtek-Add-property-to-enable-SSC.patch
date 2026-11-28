@@ -9,41 +9,45 @@ Clocking (SSC) on Realtek PHYs that support it.
 Upstream-Status: Pending
 Signed-off-by: Marek Vasut <marex@nabladev.com>
 ---
- drivers/net/phy/realtek.c | 31 +++++++++++++++++++++++++++++++
+ drivers/net/phy/realtek/realtek_main.c | 31 ++++++++++++++++++++++++++
  1 file changed, 31 insertions(+)
 
-diff --git a/drivers/net/phy/realtek.c b/drivers/net/phy/realtek.c
-index 166f6a7283731..b494cb2120586 100644
---- a/drivers/net/phy/realtek.c
-+++ b/drivers/net/phy/realtek.c
-@@ -30,6 +30,8 @@
- 
+diff --git a/drivers/net/phy/realtek/realtek_main.c b/drivers/net/phy/realtek/realtek_main.c
+index c166be011f9f1..0adf5b365c23a 100644
+--- a/drivers/net/phy/realtek/realtek_main.c
++++ b/drivers/net/phy/realtek/realtek_main.c
+@@ -35,9 +35,11 @@
  #define RTL8211F_PHYCR1				0x18
  #define RTL8211F_PHYCR2				0x19
+ #define RTL8211F_CLKOUT_EN			BIT(0)
 +#define RTL8211F_SYSCLK_SSC_EN			BIT(3)
+ #define RTL8211F_PHYCR2_PHY_EEE_ENABLE		BIT(5)
+ 
+ #define RTL8211F_INSR_PAGE			0xa43
 +
  #define RTL8211F_INSR				0x1d
  
- #define RTL8211F_LEDCR				0x10
-@@ -41,6 +43,10 @@
- #define RTL8211F_LEDCR_MASK			GENMASK(4, 0)
- #define RTL8211F_LEDCR_SHIFT			5
+ /* RTL8211F WOL interrupt configuration */
+@@ -72,7 +74,11 @@
+ /* RTL8211F RGMII configuration */
+ #define RTL8211F_RGMII_PAGE			0xd08
  
 +#define RTL8211F_SSC_CLKOUT			0x10
+ #define RTL8211F_TXCR				0x11
 +#define RTL8211F_SSC_RXC			0x13
 +#define RTL8211F_SSC_SYSCLK			0x17
 +
  #define RTL8211F_TX_DELAY			BIT(8)
- #define RTL8211F_RX_DELAY			BIT(3)
  
-@@ -106,6 +112,7 @@ struct rtl821x_priv {
+ #define RTL8211F_RXCR				0x15
+@@ -139,6 +145,7 @@ struct rtl821x_priv {
  	u16 phycr1;
  	u16 phycr2;
  	bool has_phycr2;
 +	bool ssc;
  	struct clk *clk;
+ 	u32 saved_wolopts;
  };
- 
 @@ -154,6 +161,10 @@ static int rtl821x_probe(struct phy_device *phydev)
  			priv->phycr2 &= ~RTL8211F_CLKOUT_EN;
  	}
@@ -56,7 +60,7 @@ index 166f6a7283731..b494cb2120586 100644
  
  	return 0;
 @@ -438,6 +449,26 @@ static int rtl8211f_config_init(struct phy_device *phydev)
- 			val_rxdly ? "enabled" : "disabled");
+ 		return ret;
  	}
  
 +	if (priv->ssc) {
@@ -79,9 +83,9 @@ index 166f6a7283731..b494cb2120586 100644
 +		}
 +	}
 +
- 	if (priv->has_phycr2) {
- 		ret = phy_modify_paged(phydev, 0xa43, RTL8211F_PHYCR2,
- 				       RTL8211F_CLKOUT_EN, priv->phycr2);
+ 	return genphy_soft_reset(phydev);
+ }
+ 
 -- 
 2.47.2
 
